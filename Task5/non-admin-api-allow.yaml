@@ -1,3 +1,4 @@
+# non-admin-api-allow.yaml - Полная изоляция трафика PropDevelopment
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -5,11 +6,42 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      role: back-end-api
+      role: back-end-api  # Защищаем back-end API
   policyTypes:
   - Ingress
   ingress:
   - from:
-      - podSelector:
-          matchLabels:
-            app: front-end
+    - podSelector:
+        matchLabels:
+          role: front-end    # Только front-end может обращаться
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-frontend-to-admin-backend
+spec:
+  podSelector:
+    matchLabels:
+      role: admin-back-end-api  # Защищаем admin back-end API
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          role: admin-front-end  # Только admin front-end может обращаться
+---
+# Базовая политика: блокируй всё остальное по умолчанию
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all-other-traffic
+spec:
+  podSelector: {}  # Все поды
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - {}  # Разрешить только явно указанное выше
+  egress:
+  - {}  # Разрешить исходящий трафик (DNS, etc)
